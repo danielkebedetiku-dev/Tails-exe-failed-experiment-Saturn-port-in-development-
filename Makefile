@@ -1,4 +1,4 @@
-JO_ENGINE_SRC_DIR = /tmp/joengine/jo_engine
+JO_ENGINE_SRC_DIR = joengine/jo_engine
 COMPILER_DIR = /usr
 CC = sh4-linux-gnu-gcc
 LD = sh4-linux-gnu-ld
