@@ -9,10 +9,10 @@ on:
 
 jobs:
   extract:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
 
     steps:
-      - name: Setup .NET 6 & CTFAK 2.0
+      - name: Setup .NET 6
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '6.0.x'
@@ -24,20 +24,22 @@ jobs:
           path: CTFAK
 
       - name: Build CTFAK CLI & Dumpers
+        shell: pwsh
         run: |
           cd CTFAK
           dotnet build Interface/CTFAK.Cli/CTFAK.Cli.csproj -c Release -o out
-          mkdir -p out/Plugins
-          dotnet build Plugins/Dumper/Dumper.csproj -c Release -o out/Plugins || true
-          find . -name "*Dumper*.dll" -exec cp {} out/Plugins/ \;
+          New-Item -ItemType Directory -Force -Path out/Plugins | Out-Null
+          dotnet build Plugins/Dumper/Dumper.csproj -c Release -o out/Plugins
+          Get-ChildItem -Recurse -Filter "*Dumper*.dll" | Copy-Item -Destination out/Plugins/ -Force
 
       - name: Download & Dump Sprites + Audio
+        shell: pwsh
         run: |
-          curl -L "${{ github.event.inputs.release_dat_url }}" -o CTFAK/out/game.dat
+          curl.exe -L "${{ github.event.inputs.release_dat_url }}" -o CTFAK/out/game.dat
           cd CTFAK/out
-          printf "CCN\nDump Everything\n" | dotnet CTFAK.Cli.dll -path game.dat -closeonfinish || true
-          mkdir -p ../../extracted_assets
-          cp -r Dumps/* ../../extracted_assets/ 2>/dev/null || true
+          "CCN`nDump Everything`n" | dotnet CTFAK.Cli.dll -path game.dat -closeonfinish
+          New-Item -ItemType Directory -Force -Path ../../extracted_assets | Out-Null
+          if (Test-Path "Dumps") { Copy-Item -Recurse -Force Dumps/* ../../extracted_assets/ }
 
       - name: Upload Extracted Assets
         uses: actions/upload-artifact@v4
