@@ -3,8 +3,8 @@ name: Extract Tails.exe Assets
 on:
   workflow_dispatch:
     inputs:
-      gamejolt_download_url:
-        description: 'Direktlänk från Download-knappen på Game Jolt'
+      release_dat_url:
+        description: 'Klistra in länken till .dat-filen från din GitHub Release'
         required: true
 
 jobs:
@@ -12,26 +12,35 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Setup SourceExplorer
+      - name: Setup .NET 6 & CTFAK 2.0
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '6.0.x'
+
+      - name: Checkout CTFAK 2.0
         uses: actions/checkout@v4
         with:
-          repository: Matpow2/SourceExplorer
-          path: SourceExplorer
+          repository: CTFAK/CTFAK2.0
+          path: CTFAK
 
-      - name: Install dependencies
-        run: pip install -r SourceExplorer/requirements.txt
-
-      - name: Download & Extract Sprites and Audio
+      - name: Build CTFAK CLI & Dumpers
         run: |
-          mkdir -p /tmp/game /tmp/unpacked extracted_assets
-          curl -L "${{ github.event.inputs.gamejolt_download_url }}" -o /tmp/game/archive.zip
-          unzip -q /tmp/game/archive.zip -d /tmp/unpacked
-          TARGET=$(find /tmp/unpacked -type f \( -name "*.dat" -o -name "*.exe" \) -size +10M | head -n 1)
-          echo "Avkrypterar: $TARGET"
-          python3 SourceExplorer/main.py "$TARGET" -o extracted_assets
+          cd CTFAK
+          dotnet build Interface/CTFAK.Cli/CTFAK.Cli.csproj -c Release -o out
+          mkdir -p out/Plugins
+          dotnet build Plugins/Dumper/Dumper.csproj -c Release -o out/Plugins || true
+          find . -name "*Dumper*.dll" -exec cp {} out/Plugins/ \;
 
-      - name: Upload Extracted Sprites & Audio
+      - name: Download & Dump Sprites + Audio
+        run: |
+          curl -L "${{ github.event.inputs.release_dat_url }}" -o CTFAK/out/game.dat
+          cd CTFAK/out
+          printf "CCN\nDump Everything\n" | dotnet CTFAK.Cli.dll -path game.dat -closeonfinish || true
+          mkdir -p ../../extracted_assets
+          cp -r Dumps/* ../../extracted_assets/ 2>/dev/null || true
+
+      - name: Upload Extracted Assets
         uses: actions/upload-artifact@v4
         with:
-          name: tails-exe-sprites-and-audio
+          name: tails-exe-extracted
           path: extracted_assets/
