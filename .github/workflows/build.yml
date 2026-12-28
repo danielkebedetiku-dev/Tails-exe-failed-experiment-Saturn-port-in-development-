@@ -13,14 +13,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Download Jo Engine
+        uses: actions/checkout@v4
+        with:
+          repository: johannes-fetz/joengine
+          path: joengine
+
       - name: Install build tools & SH-2 compiler
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential genisoimage wget unzip gcc-sh4-linux-gnu
-
-      - name: Download Jo Engine
-        run: |
-          git clone --depth 1 https://github.com /tmp/joengine
+          sudo apt-get install -y build-essential genisoimage gcc-sh4-linux-gnu
 
       - name: Build Saturn ISO
         run: |
