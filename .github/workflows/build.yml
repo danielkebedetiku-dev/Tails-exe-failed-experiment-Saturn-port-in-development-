@@ -8,15 +8,24 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: willll/jo-engine-docker:latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install build tools & SH-2 compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential genisoimage wget unzip gcc-sh4-linux-gnu
+
+      - name: Download Jo Engine
+        run: |
+          git clone --depth 1 https://github.com /tmp/joengine
+
       - name: Build Saturn ISO
         run: |
+          mkdir -p cd
+          touch cd/.keep
           make clean
           make
 
