@@ -1,0 +1,35 @@
+name: Extract Tails.exe Assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      gamejolt_download_url:
+        description: 'Klistra in direktlänken från Download-knappen på Game Jolt'
+        required: true
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup SourceExplorer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          git clone https://github.com /tmp/SourceExplorer
+          pip install -r /tmp/SourceExplorer/requirements.txt
+
+      - name: Download & Extract Sprites
+        run: |
+          mkdir -p /tmp/game /tmp/unpacked extracted_assets
+          curl -L "${{ github.event.inputs.gamejolt_download_url }}" -o /tmp/game/archive.zip
+          7z x /tmp/game/archive.zip -o/tmp/unpacked -y
+          TARGET=$(find /tmp/unpacked -type f \( -name "*.dat" -o -name "*.exe" \) -size +10M | head -n 1)
+          echo "Avkrypterar och exporterar: $TARGET"
+          python3 /tmp/SourceExplorer/main.py "$TARGET" -o extracted_assets
+
+      - name: Upload Extracted Sprites
+        uses: actions/upload-artifact@v4
+        with:
+          name: tails-exe-sprites-and-audio
+          path: extracted_assets/
