@@ -1,0 +1,29 @@
+name: Build Saturn Engine
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: willll/jo-engine-docker:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Saturn ISO
+        run: |
+          make clean
+          make
+
+      - name: Upload Saturn ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: tails-exe-saturn
+          path: |
+            *.iso
+            *.cue
