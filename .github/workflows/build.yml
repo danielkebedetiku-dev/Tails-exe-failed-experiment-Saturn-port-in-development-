@@ -1,3 +1,4 @@
+
 name: Build Saturn Engine
 
 on:
@@ -32,14 +33,11 @@ jobs:
           cp -r "joengine/Samples/demo - minimal/"* joengine/Projects/tails_exe/
           rm -rf joengine/Projects/tails_exe/src joengine/Projects/tails_exe/*.c
           cp -r my_game/src joengine/Projects/tails_exe/
-          if [ -d "my_game/cd" ]; then cp -r my_game/cd/* joengine/Projects/tails_exe/cd/; fi
           cd joengine/Projects/tails_exe
           chmod +x *.sh
           ./compile.sh
-          # Skapa bootbar Saturn ISO + CUE om compile.sh inte redan gjort det
-          if [ ! -f "game.iso" ]; then
-            genisoimage -quiet -sysid "SEGA SATURN" -volid "TAILS_EXE" -volset "TAILS_EXE" -publisher "SEGA ENTERPRISES" -preparer "SEGA ENTERPRISES" -appid "TAILS_EXE" -abstract "ABS.TXT" -copyright "CPY.TXT" -biblio "BIB.TXT" -generic-boot game.ip.bin -full-iso9660-filenames -o game.iso cd/
-          fi
+          find . -maxdepth 2 -name "*.bin" ! -name "game.ip.bin" -exec cp -f {} cd/ \;
+          genisoimage -quiet -sysid "SEGA SATURN" -volid "TAILS_EXE" -volset "TAILS_EXE" -publisher "SEGA ENTERPRISES" -preparer "SEGA ENTERPRISES" -appid "TAILS_EXE" -abstract "ABS.TXT" -copyright "CPY.TXT" -biblio "BIB.TXT" -generic-boot game.ip.bin -full-iso9660-filenames -o game.iso cd/
           printf 'FILE "game.iso" BINARY\n  TRACK 01 MODE1/2048\n    INDEX 01 00:00:00\n' > game.cue
 
       - name: Upload Saturn Build
