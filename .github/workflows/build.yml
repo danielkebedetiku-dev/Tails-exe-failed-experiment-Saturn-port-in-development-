@@ -36,12 +36,16 @@ jobs:
           cd joengine/Projects/tails_exe
           chmod +x *.sh
           ./compile.sh
+          # Skapa bootbar Saturn ISO + CUE om compile.sh inte redan gjort det
+          if [ ! -f "game.iso" ]; then
+            genisoimage -quiet -sysid "SEGA SATURN" -volid "TAILS_EXE" -volset "TAILS_EXE" -publisher "SEGA ENTERPRISES" -preparer "SEGA ENTERPRISES" -appid "TAILS_EXE" -abstract "ABS.TXT" -copyright "CPY.TXT" -biblio "BIB.TXT" -generic-boot game.ip.bin -full-iso9660-filenames -o game.iso cd/
+          fi
+          printf 'FILE "game.iso" BINARY\n  TRACK 01 MODE1/2048\n    INDEX 01 00:00:00\n' > game.cue
 
       - name: Upload Saturn Build
         uses: actions/upload-artifact@v4
         with:
           name: tails-exe-saturn
           path: |
-            joengine/Projects/tails_exe/*.bin
-            joengine/Projects/tails_exe/*.iso
-            joengine/Projects/tails_exe/*.cue
+            joengine/Projects/tails_exe/game.iso
+            joengine/Projects/tails_exe/game.cue
