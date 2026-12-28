@@ -29,9 +29,12 @@ jobs:
       - name: Build Saturn Disc Image
         run: |
           mkdir -p joengine/Projects/tails_exe
-          cp -r my_game/* joengine/Projects/tails_exe/
+          cp -r "joengine/Samples/demo - minimal/"* joengine/Projects/tails_exe/
+          rm -rf joengine/Projects/tails_exe/src joengine/Projects/tails_exe/*.c
+          cp -r my_game/src joengine/Projects/tails_exe/
+          if [ -d "my_game/cd" ]; then cp -r my_game/cd/* joengine/Projects/tails_exe/cd/; fi
           cd joengine/Projects/tails_exe
-          chmod +x compile.sh
+          chmod +x *.sh
           ./compile.sh
 
       - name: Upload Saturn Build
