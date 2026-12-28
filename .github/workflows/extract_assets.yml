@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_dat_url:
-        description: 'Klistra in länken till .dat-filen från din GitHub Release'
+        description: 'Länk till .dat-filen från din GitHub Release'
         required: true
 
 jobs:
@@ -12,34 +12,19 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Setup .NET 6
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '6.0.x'
-
-      - name: Checkout CTFAK 2.0
-        uses: actions/checkout@v4
-        with:
-          repository: CTFAK/CTFAK2.0
-          path: CTFAK
-
-      - name: Build CTFAK CLI & Dumpers
+      - name: Download Prebuilt CTFAK 2.0 & Extract
         shell: pwsh
         run: |
-          cd CTFAK
-          dotnet build Interface/CTFAK.Cli/CTFAK.Cli.csproj -c Release -o out
-          New-Item -ItemType Directory -Force -Path out/Plugins | Out-Null
-          dotnet build Plugins/Dumper/Dumper.csproj -c Release -o out/Plugins
-          Get-ChildItem -Recurse -Filter "*Dumper*.dll" | Copy-Item -Destination out/Plugins/ -Force
-
-      - name: Download & Dump Sprites + Audio
-        shell: pwsh
-        run: |
-          curl.exe -L "${{ github.event.inputs.release_dat_url }}" -o CTFAK/out/game.dat
-          cd CTFAK/out
-          "CCN`nDump Everything`n" | dotnet CTFAK.Cli.dll -path game.dat -closeonfinish
-          New-Item -ItemType Directory -Force -Path ../../extracted_assets | Out-Null
-          if (Test-Path "Dumps") { Copy-Item -Recurse -Force Dumps/* ../../extracted_assets/ }
+          New-Item -ItemType Directory -Force -Path ctfak, extracted_assets | Out-Null
+          $rel = Invoke-RestMethod -Uri "https://github.com"
+          $zipUrl = ($rel.assets | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1).browser_download_url
+          curl.exe -L $zipUrl -o ctfak.zip
+          Expand-Archive -Path ctfak.zip -DestinationPath ctfak -Force
+          $cli = Get-ChildItem -Path ctfak -Recurse -Filter "CTFAK.Cli.exe" | Select-Object -First 1
+          curl.exe -L "${{ github.event.inputs.release_dat_url }}" -o "$($cli.DirectoryName)\game.dat"
+          Set-Location $cli.DirectoryName
+          "CCN`nDump Everything`n" | .\CTFAK.Cli.exe -path game.dat -closeonfinish
+          Get-ChildItem -Path . -Recurse -Include *.png,*.wav,*.ogg | Copy-Item -Destination "$env:GITHUB_WORKSPACE\extracted_assets\" -Force
 
       - name: Upload Extracted Assets
         uses: actions/upload-artifact@v4
